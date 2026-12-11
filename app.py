@@ -20,6 +20,14 @@ import time
 import uuid
 from datetime import datetime, timedelta
 
+# The engineer reading this site works in Egypt, so the app's "today" is Cairo
+# time. Render runs its servers on UTC, which put the dashboard header and the
+# daily report a day behind between midnight and 2 AM Cairo. Set before anything
+# reads the clock.
+os.environ["TZ"] = os.environ.get("SITEMIND_TZ", "Africa/Cairo")
+if hasattr(time, "tzset"):
+    time.tzset()
+
 from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_from_directory, url_for)
 
