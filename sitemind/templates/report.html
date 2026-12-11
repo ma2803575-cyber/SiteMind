@@ -1,80 +1,83 @@
 {% extends "base.html" %}
-{% block title %}Daily report &middot; SiteMind AI{% endblock %}
+{% block title %}التقرير اليومي &middot; SiteMind AI{% endblock %}
 {% block content %}
 
 <div class="page-head">
   <div>
-    <h1>Daily site report</h1>
-    <p>{{ on|datefmt('%A, %d %B %Y') }} &middot; built from the photos and detections stored for that day</p>
+    <h1>التقرير اليومي للموقع</h1>
+    <p>{{ on|datefmt('%A، %d %B %Y') }} &middot; مبني على الصور والكشوف المتخزنة لليوم ده</p>
   </div>
   <div class="btn-row">
-    <a class="btn ghost small" href="{{ url_for('reports', date=prev_day) }}">&larr; {{ prev_day|datefmt('%d %b') }}</a>
-    <a class="btn ghost small" href="{{ url_for('reports', date=today.isoformat()) }}">Today</a>
-    <a class="btn ghost small" href="{{ url_for('reports', date=next_day) }}">{{ next_day|datefmt('%d %b') }} &rarr;</a>
+    <a class="btn ghost small" href="{{ url_for('reports', date=prev_day) }}">السابق: {{ prev_day|datefmt('%d %b') }}</a>
+    <a class="btn ghost small" href="{{ url_for('reports', date=today.isoformat()) }}">النهاردة</a>
+    <a class="btn ghost small" href="{{ url_for('reports', date=next_day) }}">التالي: {{ next_day|datefmt('%d %b') }}</a>
   </div>
 </div>
 
 <div class="card">
   <h2>الملخص اليومي</h2>
-  <p class="sub">Egyptian Arabic summary line for the site engineer</p>
+  <p class="sub">ملخص بالمصري جاهز إن المهندس يبعته للمشرف على طول</p>
   <div class="arabic-block arabic">
     {% for line in stats['summary_ar_lines'] %}
     <p style="margin:0 0 6px">{{ line }}</p>
     {% endfor %}
   </div>
-  <p class="small muted" style="margin:12px 0 0">{{ stats['summary_en'] }}</p>
+  <details style="margin-top:12px">
+    <summary class="small link">الملخص بالإنجليزي</summary>
+    <p class="small muted" style="margin:8px 0 0">{{ stats['summary_en'] }}</p>
+  </details>
 </div>
 
 <div class="grid cols-4" style="margin-top:16px">
   <div class="card stat">
-    <div class="label">Photos</div>
+    <div class="label">صور</div>
     <div class="value">{{ stats['n_photos'] }}</div>
-    <div class="foot">on {{ on|datefmt('%d %b') }}</div>
+    <div class="foot">في {{ on|datefmt('%d %b') }}</div>
   </div>
   <div class="card stat">
-    <div class="label">Workers seen</div>
+    <div class="label">عمال اتشافوا</div>
     <div class="value">{{ stats['detections']['personnel'] }}</div>
-    <div class="foot">across those photos</div>
+    <div class="foot">في الصور دي</div>
   </div>
   <div class="card stat">
-    <div class="label">Equipment seen</div>
+    <div class="label">معدات اتشافت</div>
     <div class="value">{{ stats['detections']['equipment'] }}</div>
-    <div class="foot">{{ stats['detections']['vehicle'] }} vehicles too</div>
+    <div class="foot">و{{ stats['detections']['vehicle'] }} عربية كمان</div>
   </div>
   <div class="card stat">
-    <div class="label">Alerts</div>
+    <div class="label">تنبيهات</div>
     <div class="value">{{ stats['n_alerts'] }}</div>
-    <div class="foot">raised that day</div>
+    <div class="foot">اترفعت في اليوم ده</div>
   </div>
 </div>
 
 <div class="grid cols-2" style="margin-top:16px">
   <div class="card">
-    <h2>Site photos that day</h2>
-    <p class="sub">Every row here is a stored photo with its detections.</p>
+    <h2>صور الموقع في اليوم ده</h2>
+    <p class="sub">كل سطر هنا صورة متخزنة مع الكشوف بتاعها.</p>
     <div class="thumbs">
       {% for p in stats['photos'] %}
       <a class="thumb" href="{{ url_for('photo_detail', photo_id=p['id']) }}">
         <div class="img"><img src="{{ url_for('thumb_file', filename=p['thumb_filename']) }}" alt=""></div>
         <div class="cap">
-          <strong>{{ p['work_item_name'] or 'Unassigned' }}</strong>
-          {{ p['captured_at']|dtfmt('%H:%M') }} &middot; {{ p['n_personnel'] }}w / {{ p['n_equipment'] }}e
+          <strong>{{ p['work_item_name']|item_ar }}</strong>
+          {{ p['captured_at']|dtfmt('%H:%M') }} &middot; {{ p['n_personnel'] }} عامل / {{ p['n_equipment'] }} معدة
         </div>
       </a>
       {% else %}
-      <div class="empty">No photos stored for this day.</div>
+      <div class="empty">مفيش صور متخزنة في اليوم ده.</div>
       {% endfor %}
     </div>
 
     {% if stats['class_breakdown'] %}
     <hr class="sep">
     <table>
-      <thead><tr><th>Detected class</th><th>Category</th><th class="num">Count</th></tr></thead>
+      <thead><tr><th>الفئة المكتشفة</th><th>النوع</th><th class="num">العدد</th></tr></thead>
       <tbody>
       {% for row in stats['class_breakdown'] %}
         <tr>
-          <td>{{ row['class_name'] }}</td>
-          <td><span class="badge {{ row['category'] }}">{{ row['category'] }}</span></td>
+          <td>{{ row['class_name']|classname_ar }}</td>
+          <td><span class="badge {{ row['category'] }}">{{ row['category']|category_ar }}</span></td>
           <td class="num">{{ row['n'] }}</td>
         </tr>
       {% endfor %}
@@ -85,10 +88,11 @@
 
   <div>
     <div class="card">
-      <h2>Alerts and their evidence</h2>
-      <p class="sub">Photo thumbnail plus the detection that triggered each one.</p>
+      <h2>التنبيهات والدليل بتاعها</h2>
+      <p class="sub">صورة مصغرة + الكشف اللي رفع كل تنبيه.</p>
       <ul class="list">
         {% for a in stats['alerts'] %}
+        {% set al = alert_ar(a) %}
         <li>
           <div style="display:flex;gap:11px;align-items:flex-start">
             {% if a['thumb_filename'] %}
@@ -98,35 +102,35 @@
             </a>
             {% endif %}
             <div style="flex:1">
-              <div class="title">{{ a['title'] }}</div>
-              <div class="meta">{{ a['message'] }}</div>
+              <div class="title">{{ al['title'] }}</div>
+              <div class="meta">{{ al['message'] }}</div>
               <div class="meta" style="margin-top:4px">
-                <span class="badge {{ a['severity'] }}">{{ a['severity'] }}</span>
+                <span class="badge {{ a['severity'] }}">{{ a['severity']|level_ar }}</span>
                 <span class="muted small">{{ a['created_at']|dtfmt('%H:%M') }}</span>
               </div>
             </div>
           </div>
         </li>
         {% else %}
-        <li><div class="empty">No alerts raised on this day.</div></li>
+        <li><div class="empty">مفيش تنبيهات في اليوم ده.</div></li>
         {% endfor %}
       </ul>
     </div>
 
     {% if stats['voice_notes'] %}
     <div class="card" style="margin-top:16px">
-      <h2>Voice notes from site</h2>
-      <p class="sub">Transcript and the fields parsed from it, kept together.</p>
+      <h2>ملاحظات صوتية من الموقع</h2>
+      <p class="sub">النص المفرّغ والحقول المستخرجة منه، محفوظين مع بعض.</p>
       <ul class="list">
         {% for v in stats['voice_notes'] %}
         <li>
-          <div class="title">{{ v['work_item_name'] or 'Work item not set' }}
+          <div class="title">{{ v['work_item_name']|item_ar }}
             <span class="muted small">{{ v['created_at']|dtfmt('%H:%M') }}</span></div>
           <div class="arabic" style="font-size:14px;margin:6px 0 8px">{{ v['transcript'] }}</div>
           <div class="kv">
-            <div><div class="k">Progress</div><div class="v">{{ v['progress_pct']|round(0)|int ~ '%' if v['progress_pct'] is not none else '-' }}</div></div>
-            <div><div class="k">Crew</div><div class="v">{{ v['crew'] if v['crew'] is not none else '-' }}</div></div>
-            <div><div class="k">Equipment</div><div class="v">{{ v['equipment'] if v['equipment'] is not none else '-' }}</div></div>
+            <div><div class="k">التنفيذ</div><div class="v">{{ v['progress_pct']|round(0)|int ~ '%' if v['progress_pct'] is not none else '-' }}</div></div>
+            <div><div class="k">العمالة</div><div class="v">{{ v['crew'] if v['crew'] is not none else '-' }}</div></div>
+            <div><div class="k">المعدات</div><div class="v">{{ v['equipment'] if v['equipment'] is not none else '-' }}</div></div>
           </div>
         </li>
         {% endfor %}
@@ -135,21 +139,21 @@
     {% endif %}
 
     <div class="card" style="margin-top:16px">
-      <h2>Project position</h2>
+      <h2>موقف المشروع</h2>
       <div class="kv">
-        <div><div class="k">Actual</div><div class="v">{{ stats['progress']['actual'] }}%</div></div>
-        <div><div class="k">Planned</div><div class="v">{{ stats['progress']['planned'] }}%</div></div>
-        <div><div class="k">Variance</div><div class="v">{{ stats['progress']['variance']|signed }}</div></div>
+        <div><div class="k">الفعلي</div><div class="v">{{ stats['progress']['actual'] }}%</div></div>
+        <div><div class="k">المخطط</div><div class="v">{{ stats['progress']['planned'] }}%</div></div>
+        <div><div class="k">الفرق</div><div class="v">{{ stats['progress']['variance']|signed }}</div></div>
       </div>
       {% if stats['top_risk'] %}
       <hr class="sep">
       <div class="small">
-        <strong>Highest delay risk:</strong> {{ stats['top_risk']['name'] }}
-        <span class="badge {{ stats['top_risk']['level'] }}">{{ stats['top_risk']['level'] }}</span>
-        <span class="muted">{{ (stats['top_risk']['probability'] * 100)|round(0)|int }}%</span>
+        <strong>أعلى خطر تأخير:</strong> {{ stats['top_risk']['name']|item_ar }}
+        <span class="badge {{ stats['top_risk']['level'] }}">{{ stats['top_risk']['level']|level_ar }}</span>
+        <span class="muted">{{ (stats['top_risk']['probability'] * 100)|round(0)|int|pct }}</span>
         <ul class="factors">
           {% for f in stats['top_risk']['factors'] %}
-          <li><span class="dot"></span><span>{{ f['text'] }}</span></li>
+          <li><span class="dot"></span><span>{{ explain_ar(f['feature'], f['value']) }}</span></li>
           {% endfor %}
         </ul>
       </div>
@@ -159,7 +163,7 @@
 </div>
 
 <div class="card" style="margin-top:16px">
-  <h2>Recent reports</h2>
+  <h2>تقارير قريبة</h2>
   <div class="btn-row">
     {% for h in history %}
     <a class="btn ghost small" href="{{ url_for('reports', date=h['report_date']) }}">{{ h['report_date']|datefmt('%d %b') }}</a>

@@ -1,50 +1,50 @@
 {% extends "base.html" %}
-{% block title %}Evidence &middot; SiteMind AI{% endblock %}
+{% block title %}سجل الأدلة &middot; SiteMind AI{% endblock %}
 {% block content %}
 
 <div class="page-head">
   <div>
-    <h1>Evidence history</h1>
-    <p>{{ photos|length }} photo(s) matching. Search by place, note, work item or detected class.</p>
+    <h1>سجل الأدلة</h1>
+    <p>{{ photos|length }} صورة مطابقة. ابحث بالمكان أو الملاحظة أو البند أو الفئة المكتشفة.</p>
   </div>
-  <a class="btn accent" href="{{ url_for('upload') }}">Upload photos</a>
+  <a class="btn accent" href="{{ url_for('upload') }}">إضافة صور</a>
 </div>
 
 <form class="card" method="get" style="margin-bottom:16px">
   <div class="filters">
     <div class="field" style="margin:0">
-      <label for="q">Search</label>
-      <input type="text" id="q" name="q" value="{{ filters['q'] }}" placeholder="location, note or class (e.g. truck)">
+      <label for="q">بحث</label>
+      <input type="text" id="q" name="q" value="{{ filters['q'] }}" placeholder="مكان، ملاحظة، أو فئة (مثال: truck)">
     </div>
     <div class="field" style="margin:0">
-      <label for="work_item">Work item</label>
+      <label for="work_item">البند</label>
       <select name="work_item" id="work_item">
-        <option value="">All</option>
+        <option value="">الكل</option>
         {% for it in items %}
-        <option value="{{ it['id'] }}" {{ 'selected' if filters['work_item'] == it['id']|string }}>{{ it['name'] }}</option>
+        <option value="{{ it['id'] }}" {{ 'selected' if filters['work_item'] == it['id']|string }}>{{ it['name']|item_ar(it['category']) }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="field" style="margin:0">
-      <label for="category">Detected</label>
+      <label for="category">الكشف</label>
       <select name="category" id="category">
-        <option value="">Any</option>
+        <option value="">أي حاجة</option>
         {% for c in ['personnel','equipment','vehicle','safety_gear','safety_risk'] %}
-        <option value="{{ c }}" {{ 'selected' if filters['category'] == c }}>{{ c }}</option>
+        <option value="{{ c }}" {{ 'selected' if filters['category'] == c }}>{{ c|category_ar }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="field" style="margin:0">
-      <label for="from">From</label>
+      <label for="from">من تاريخ</label>
       <input type="date" id="from" name="from" value="{{ filters['from'] }}">
     </div>
     <div class="field" style="margin:0">
-      <label for="to">To</label>
+      <label for="to">إلى تاريخ</label>
       <input type="date" id="to" name="to" value="{{ filters['to'] }}">
     </div>
     <div class="btn-row">
-      <button class="btn" type="submit">Filter</button>
-      <a class="btn ghost small" href="{{ url_for('photo_list') }}">Reset</a>
+      <button class="btn" type="submit">تصفية</button>
+      <a class="btn ghost small" href="{{ url_for('photo_list') }}">إلغاء الفلاتر</a>
     </div>
   </div>
 </form>
@@ -55,14 +55,14 @@
     <a class="thumb" href="{{ url_for('photo_detail', photo_id=p['id']) }}">
       <div class="img"><img src="{{ url_for('thumb_file', filename=p['thumb_filename']) }}" alt=""></div>
       <div class="cap">
-        <strong>{{ p['work_item_name'] or 'Unassigned' }}</strong>
+        <strong>{{ p['work_item_name']|item_ar }}</strong>
         {{ p['captured_at']|dtfmt }}<br>
-        {{ p['n_personnel'] }} workers &middot; {{ p['n_equipment'] }} equipment{% if p['n_safety_risk'] %} &middot; <span style="color:#9f1239">{{ p['n_safety_risk'] }} PPE gaps</span>{% endif %}<br>
-        <span class="muted">{{ p['location_label'] or p['original_name'] }}</span>
+        {{ p['n_personnel'] }} عامل &middot; {{ p['n_equipment'] }} معدة{% if p['n_safety_risk'] %} &middot; <span style="color:#9f1239">{{ p['n_safety_risk'] }} نقص وقاية</span>{% endif %}<br>
+        <span class="muted">{{ (p['location_label']|place_ar) or p['original_name'] }}</span>
       </div>
     </a>
     {% else %}
-    <div class="empty">Nothing matches those filters.</div>
+    <div class="empty">مفيش حاجة مطابقة للفلاتر دي.</div>
     {% endfor %}
   </div>
 </div>

@@ -2,6 +2,8 @@
 
 **Evidence-based construction progress monitoring.** A site engineer takes photos on a phone, uploads them, and the app turns them into a searchable record of what is actually happening on site: who and what was seen, where, and when. Progress is tracked against the plan, and every work item gets a delay-risk score with the reasons behind it.
 
+The interface is Arabic and right-to-left, because the site engineer and the committee read Arabic. Work items keep their English plan name in brackets, and terms an engineer says in English anyway (YOLOv8n, ONNX Runtime, SQLite) stay in Latin script. All the Arabic wording lives in `sitemind/i18n.py`; nothing stored in the database is translated.
+
 Course graduation project prototype. Runs entirely on one laptop. No paid services, no cloud accounts, no API keys.
 
 ---

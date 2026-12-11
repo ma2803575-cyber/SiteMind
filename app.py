@@ -31,7 +31,7 @@ if hasattr(time, "tzset"):
 from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_from_directory, url_for)
 
-from sitemind import analytics, db, photos, report, risk, voice
+from sitemind import analytics, db, i18n, photos, report, risk, voice
 from sitemind.detector import Detector
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +39,28 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, template_folder="sitemind/templates", static_folder="sitemind/static")
 app.config["SECRET_KEY"] = os.environ.get("SITEMIND_SECRET", "sitemind-demo-secret")
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024  # 64 MB per upload request
+
+# The interface is Arabic; these turn stored English names, dates and alert
+# sentences into the Arabic the engineer reads. Nothing stored changes.
+app.jinja_env.filters.update({
+    "item_ar": i18n.item_ar,
+    "class_ar": i18n.class_ar,
+    "classname_ar": i18n.classname_ar,
+    "category_ar": i18n.category_ar,
+    "level_ar": i18n.level_ar,
+    "status_ar": i18n.status_ar,
+    "feature_ar": i18n.feature_ar,
+    "note_ar": i18n.note_ar,
+    "place_ar": i18n.place_ar,
+    "project_ar": i18n.project_ar,
+    "location_ar": i18n.location_ar,
+    "progress_note_ar": i18n.progress_note_ar,
+    # "37.6%" reads as "%37.6" between Arabic words unless the run is isolated
+    "pct": lambda value: i18n.isolate_numbers(f"{value}%"),
+})
+app.jinja_env.globals["alert_ar"] = i18n.alert_ar
+app.jinja_env.globals["explain_ar"] = lambda feature, value: i18n.isolate_numbers(
+    risk.explain_ar(feature, value))
 
 
 # ---------------------------------------------------------------------------
@@ -48,7 +70,7 @@ app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024  # 64 MB per upload request
 def current_project():
     row = db.query_one("SELECT * FROM projects ORDER BY id LIMIT 1")
     if not row:
-        abort(500, "No project in the database. Run: python reset_db.py")
+        abort(500, "مفيش مشروع في قاعدة البيانات. شغّل: python reset_db.py")
     return row
 
 
@@ -78,7 +100,7 @@ def datefmt(value, fmt="%d %b %Y"):
     if not value:
         return ""
     try:
-        return datetime.strptime(str(value)[:10], "%Y-%m-%d").strftime(fmt)
+        return i18n.arabize(datetime.strptime(str(value)[:10], "%Y-%m-%d").strftime(fmt))
     except ValueError:
         return str(value)
 
@@ -88,7 +110,7 @@ def dtfmt(value, fmt="%d %b, %H:%M"):
     if not value:
         return ""
     try:
-        return datetime.fromisoformat(str(value)).strftime(fmt)
+        return i18n.arabize(datetime.fromisoformat(str(value)).strftime(fmt))
     except ValueError:
         return str(value)
 
@@ -99,7 +121,8 @@ def signed(value):
         v = float(value)
     except (TypeError, ValueError):
         return value
-    return f"+{v:.1f}" if v > 0 else f"{v:.1f}"
+    # a bare "-1.8" between Arabic words renders as "1.8-" without the isolate
+    return i18n.isolate_numbers(f"+{v:.1f}" if v > 0 else f"{v:.1f}")
 
 
 # ---------------------------------------------------------------------------
@@ -190,7 +213,7 @@ def upload():
     if request.method == "POST":
         files = [f for f in request.files.getlist("photos") if f and f.filename]
         if not files:
-            flash("Pick at least one photo.", "error")
+            flash("اختار صورة واحدة على الأقل.", "error")
             return redirect(url_for("upload"))
 
         work_item_id = request.form.get("work_item_id") or None
@@ -222,12 +245,12 @@ def upload():
                     )
                     ids.append(pid)
             except Exception as exc:  # a broken image should not kill the batch
-                flash(f"{f.filename}: could not be processed ({exc}).", "error")
+                flash(f"مش عارف نعالج {f.filename} ({exc}).", "error")
 
         if ids:
             analytics.evaluate_alerts(project["id"])
             report.build(project["id"])
-            flash(f"{len(ids)} photo(s) analysed. Detections are stored and searchable.", "ok")
+            flash(f"اتحللت {len(ids)} صورة، والكشوف اتخزنت وبقت قابلة للبحث.", "ok")
         return redirect(url_for("upload", done=",".join(str(i) for i in ids)))
 
     done_ids = request.args.get("done", "")
@@ -314,7 +337,10 @@ def photo_detail(photo_id):
     for b in boxes:
         counts[b["category"]] = counts.get(b["category"], 0) + 1
     alerts = db.query(
-        "SELECT * FROM alerts WHERE photo_id = ? ORDER BY created_at DESC", (photo_id,)
+        """SELECT a.*, w.name AS work_item_name FROM alerts a
+           LEFT JOIN work_items w ON w.id = a.work_item_id
+           WHERE a.photo_id = ? ORDER BY a.created_at DESC""",
+        (photo_id,),
     )
     return render_template("photo.html", photo=row, boxes=boxes, counts=counts,
                            alerts=alerts, active_page="photos")
@@ -357,7 +383,7 @@ def update_progress(work_item_id):
     try:
         pct = float(request.form.get("pct", ""))
     except ValueError:
-        flash("Progress must be a number between 0 and 100.", "error")
+        flash("نسبة التنفيذ لازم رقم من 0 لـ 100.", "error")
         return redirect(url_for("progress"))
     pct = max(0.0, min(100.0, pct))
     note = (request.form.get("note") or "").strip() or "site update"
@@ -371,7 +397,7 @@ def update_progress(work_item_id):
     )
     analytics.evaluate_alerts(item["project_id"])
     report.build(item["project_id"])
-    flash(f"{item['name']} updated to {pct:.0f}%.", "ok")
+    flash(f"{i18n.item_ar(item['name'], item['category'])} اتحدث لـ {pct:.0f}%.", "ok")
     return redirect(url_for("progress"))
 
 
@@ -398,7 +424,7 @@ def recompute_risk():
     project = current_project()
     analytics.evaluate_alerts(project["id"])
     report.build(project["id"])
-    flash("Risk re-scored from the latest evidence and alerts refreshed.", "ok")
+    flash("تم إعادة حساب المخاطر من آخر الأدلة وتحديث التنبيهات.", "ok")
     return redirect(url_for("risk_view"))
 
 
@@ -440,7 +466,7 @@ def voice_note():
     if request.method == "POST":
         f = request.files.get("audio")
         if not f or not f.filename:
-            error = "Record or choose a voice note first."
+            error = "سجّل ملاحظة صوتية أو اختار ملف الأول."
         else:
             ext = os.path.splitext(f.filename)[1].lower() or ".webm"
             if ext not in (".webm", ".wav", ".mp3", ".m4a", ".ogg", ".oga", ".opus", ".mp4"):
@@ -460,7 +486,7 @@ def voice_note():
             except voice.VoiceUnavailable as exc:
                 error = str(exc)
             except Exception as exc:  # bad audio, missing decoder, ...
-                error = f"Could not transcribe that recording: {exc}"
+                error = f"مش عارف نفرّغ التسجيل ده: {exc}"
 
     notes = db.query(
         """SELECT v.*, w.name AS work_item_name FROM voice_notes v
@@ -479,7 +505,7 @@ def voice_save():
     project = current_project()
     transcript = (request.form.get("transcript") or "").strip()
     if not transcript:
-        flash("Nothing to save.", "error")
+        flash("مفيش حاجة تتحفظ.", "error")
         return redirect(url_for("voice_note"))
 
     work_item_id = request.form.get("work_item_id") or None
@@ -511,14 +537,14 @@ def voice_save():
 
     analytics.evaluate_alerts(project["id"])
     report.build(project["id"], datetime.strptime(report_date, "%Y-%m-%d").date())
-    flash("Voice note saved to the daily report.", "ok")
+    flash("الملاحظة الصوتية اتسجلت في التقرير اليومي.", "ok")
     return redirect(url_for("reports", date=report_date))
 
 
 @app.route("/alerts/<int:alert_id>/ack", methods=["POST"])
 def ack_alert(alert_id):
     db.execute("UPDATE alerts SET acknowledged = 1 WHERE id = ?", (alert_id,))
-    flash("Alert acknowledged.", "ok")
+    flash("تم تأكيد التنبيه.", "ok")
     return redirect(request.referrer or url_for("dashboard"))
 
 

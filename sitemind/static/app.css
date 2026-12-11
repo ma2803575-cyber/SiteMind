@@ -19,6 +19,24 @@
   --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06);
 }
 
+/* Arabic UI font, self-hosted: the page has to read well on a phone with no
+   internet font request. Noto Sans Arabic covers Arabic + Latin in one face. */
+@font-face {
+  font-family: "SiteMind Arabic";
+  src: url("fonts/NotoSansArabic-Regular.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "SiteMind Arabic";
+  src: url("fonts/NotoSansArabic-SemiBold.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "SiteMind Arabic";
+  src: url("fonts/NotoSansArabic-Bold.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -26,10 +44,10 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+  font-family: "SiteMind Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
                "Noto Sans Arabic", "Segoe UI Historic", Tahoma, sans-serif;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.7;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -64,7 +82,7 @@ a:hover { text-decoration: underline; }
 .brand-name { font-weight: 700; font-size: 16px; letter-spacing: .2px; }
 .brand-name small { display: block; font-weight: 400; font-size: 12px; color: #93a3b8; letter-spacing: .2px; }
 .topbar-spacer { flex: 1; }
-.topbar-meta { font-size: 12px; color: #9fb0c6; text-align: right; }
+.topbar-meta { font-size: 12px; color: #9fb0c6; text-align: end; }
 .topbar-meta strong { color: #e6edf6; font-weight: 600; display: block; font-size: 13px; }
 
 .tabs {
@@ -87,7 +105,7 @@ a:hover { text-decoration: underline; }
 .tabs a:hover { color: #fff; text-decoration: none; }
 .tabs a.active { color: #fff; border-bottom-color: var(--accent); font-weight: 600; }
 .tabs .pill {
-  display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px;
+  display: inline-block; min-width: 18px; padding: 0 5px; margin-inline-start: 6px;
   border-radius: 9px; background: var(--bad); color: #fff;
   font-size: 11px; line-height: 18px; text-align: center; font-weight: 700;
 }
@@ -239,8 +257,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #bfdbfe; border-c
 
 .arabic {
   direction: rtl; text-align: right;
-  font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, "Geeza Pro", sans-serif;
-  font-size: 17px; line-height: 1.95;
+  font-size: 16.5px; line-height: 2;
 }
 .arabic-block {
   background: linear-gradient(180deg, #fffbeb, #fffdf5);
@@ -250,17 +267,17 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #bfdbfe; border-c
 /* ---------- tables ---------- */
 
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-th, td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+th, td { text-align: start; padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
 th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-top: none; font-weight: 700; }
 tbody tr:hover { background: #fafbfd; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 
 /* ---------- risk ---------- */
 
-.risk-card { border-left: 4px solid var(--line); }
-.risk-card.high { border-left-color: var(--bad); }
-.risk-card.medium { border-left-color: var(--warn); }
-.risk-card.low { border-left-color: var(--ok); }
+.risk-card { border-inline-start: 4px solid var(--line); }
+.risk-card.high { border-inline-start-color: var(--bad); }
+.risk-card.medium { border-inline-start-color: var(--warn); }
+.risk-card.low { border-inline-start-color: var(--ok); }
 .risk-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .risk-prob { font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
 .risk-prob small { font-size: 12px; color: var(--muted); font-weight: 500; }
@@ -310,3 +327,38 @@ hr.sep { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
 }
 
 .flash.info { background: #eef2ff; border-color: #c7d2fe; color: #1e293b; }
+
+/* ---------- right-to-left ---------- */
+
+/* Latin terms inside an Arabic sentence (SQLite, YOLOv8n, instance/uploads/)
+   are isolated so a following comma or bracket does not jump to the wrong side. */
+.mono, .ltr {
+  direction: ltr; unicode-bidi: isolate;
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+/* Detection boxes are placed from the image's own pixel coordinates, so the
+   overlay keeps left-to-right placement inside an Arabic page. */
+html[dir="rtl"] .overlay { direction: ltr; }
+
+/* A stored summary is one string with a line break per sentence. */
+.arabic-block.pre { white-space: pre-line; }
+
+html[dir="rtl"] .bar .fill { inset: 0 0 0 auto; }
+html[dir="rtl"] .bar .plan { left: auto; }
+
+.nav-spacer { flex: 1; }
+
+.steps { padding-inline-start: 18px; color: #334155; line-height: 2; margin: 0; }
+.steps li { margin-bottom: 2px; }
+
+summary.link { cursor: pointer; color: var(--info); }
+summary.link:hover { text-decoration: underline; }
+
+/* Arabic sits a touch larger on the small cards so the numerals stay legible. */
+.stat .value { font-size: 27px; }
+.stat .label { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.card h2 { font-size: 15.5px; }
+th { text-transform: none; letter-spacing: 0; font-size: 12px; }

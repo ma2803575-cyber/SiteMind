@@ -1,48 +1,48 @@
 {% extends "base.html" %}
-{% block title %}Progress vs plan &middot; SiteMind AI{% endblock %}
+{% block title %}التنفيذ مقابل الخطة &middot; SiteMind AI{% endblock %}
 {% block content %}
 
 <div class="page-head">
   <div>
-    <h1>Progress vs plan</h1>
-    <p>Planned % comes from each item's dates and weight. Reported % is what the engineer last entered, and every update keeps its history.</p>
+    <h1>التنفيذ مقابل الخطة</h1>
+    <p>النسبة المخططة بتتحسب من تواريخ ووزن كل بند. النسبة المسجلة هي آخر رقم دخله المهندس، وكل تحديث محتفظ بتاريخه.</p>
   </div>
-  <a class="btn ghost" href="{{ url_for('risk_view') }}">See delay risk &rarr;</a>
+  <a class="btn ghost" href="{{ url_for('risk_view') }}">شوف خطر التأخير</a>
 </div>
 
 <div class="grid cols-4" style="margin-bottom:16px">
   <div class="card stat">
-    <div class="label">Actual</div>
+    <div class="label">الفعلي</div>
     <div class="value">{{ overview['actual_pct'] }}<small>%</small></div>
   </div>
   <div class="card stat">
-    <div class="label">Planned</div>
+    <div class="label">المخطط</div>
     <div class="value">{{ overview['planned_pct'] }}<small>%</small></div>
   </div>
   <div class="card stat">
-    <div class="label">Variance</div>
-    <div class="value">{{ overview['variance']|signed }}<small> pts</small></div>
+    <div class="label">الفرق</div>
+    <div class="value">{{ overview['variance']|signed }}<small> نقطة</small></div>
   </div>
   <div class="card stat">
-    <div class="label">Work items</div>
+    <div class="label">بنود الشغل</div>
     <div class="value">{{ items|length }}</div>
-    <div class="foot">{{ items|selectattr('variance', 'le', -10)|list|length }} more than 10 points behind</div>
+    <div class="foot">{{ items|selectattr('variance', 'le', -10)|list|length }} بند متأخر أكتر من 10 نقطة</div>
   </div>
 </div>
 
 <div class="card">
-  <h2>Work items</h2>
-  <p class="sub">The dark tick marks the planned position for today.</p>
+  <h2>بنود الشغل</h2>
+  <p class="sub">الشرطة الغامقة هي مكان الخطة النهاردة.</p>
   <table>
     <thead>
       <tr>
-        <th style="width:32%">Work item</th>
-        <th class="num">Weight</th>
-        <th style="width:26%">Actual vs plan</th>
-        <th class="num">Actual</th>
-        <th class="num">Planned</th>
-        <th class="num">Variance</th>
-        <th class="num">Photos (30d)</th>
+        <th style="width:32%">البند</th>
+        <th class="num">الوزن</th>
+        <th style="width:26%">الفعلي مقابل المخطط</th>
+        <th class="num">الفعلي</th>
+        <th class="num">المخطط</th>
+        <th class="num">الفرق</th>
+        <th class="num">صور (30 يوم)</th>
         <th></th>
       </tr>
     </thead>
@@ -50,15 +50,16 @@
     {% for row in items %}
       <tr>
         <td>
-          <div style="font-weight:600">{{ row['item']['name'] }}</div>
-          <div class="small muted">{{ row['item']['planned_start']|datefmt }} &rarr; {{ row['item']['planned_end']|datefmt }}</div>
+          <div style="font-weight:600">{{ row['item']['name']|item_ar(row['item']['category']) }}</div>
+          <div class="small muted">{{ row['item']['name'] }}</div>
+          <div class="small muted">{{ row['item']['planned_start']|datefmt }} إلى {{ row['item']['planned_end']|datefmt }}</div>
         </td>
         <td class="num">{{ row['item']['weight'] }}%</td>
         <td>
           <div class="bar">
             <div class="fill {{ 'bad' if row['variance'] <= -10 else ('behind' if row['variance'] < -2 else '') }}"
                  style="width:{{ row['actual'] }}%"></div>
-            <div class="plan" style="left:{{ row['planned'] }}%"></div>
+            <div class="plan" style="inset-inline-start:{{ row['planned'] }}%"></div>
           </div>
         </td>
         <td class="num">{{ row['actual']|round(0)|int }}%</td>
@@ -69,18 +70,18 @@
         <td class="num">{{ row['evidence']['photos'] }}</td>
         <td class="num">
           <details>
-            <summary class="small" style="cursor:pointer;color:#1d4ed8">Update</summary>
+            <summary class="small link">تحديث</summary>
             <form method="post" action="{{ url_for('update_progress', work_item_id=row['item']['id']) }}"
                   style="margin-top:8px;min-width:200px">
               <input type="number" name="pct" min="0" max="100" step="1" value="{{ row['actual']|round(0)|int }}"
                      style="margin-bottom:6px">
-              <input type="text" name="note" placeholder="note (optional)" style="margin-bottom:6px">
-              <button class="btn small" type="submit">Save</button>
+              <input type="text" name="note" placeholder="ملاحظة (اختياري)" style="margin-bottom:6px">
+              <button class="btn small" type="submit">حفظ</button>
             </form>
             {% if row['updates'] %}
             <div class="small muted" style="margin-top:8px">
               {% for u in row['updates'][-4:] %}
-              <div>{{ u['created_at']|datefmt('%d %b') }} &middot; {{ u['pct'] }}%</div>
+              <div>{{ u['created_at']|datefmt('%d %b') }} &middot; {{ u['pct']|pct }}</div>
               {% endfor %}
             </div>
             {% endif %}

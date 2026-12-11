@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime
 
-from . import analytics, db, risk
+from . import analytics, db, i18n, risk
 
 AR_DAYS = {0: "الاثنين", 1: "الثلاثاء", 2: "الأربعاء", 3: "الخميس", 4: "الجمعة", 5: "السبت", 6: "الأحد"}
 LEVEL_AR = {"high": "عالي", "medium": "متوسط", "low": "منخفض"}
@@ -124,7 +124,7 @@ def arabic_summary(stats: dict) -> list[str]:
         lines.append(f"التنفيذ الكلي {p['actual']:.0f}% وماشي مع الخطة ({p['planned']:.0f}%).")
 
     if stats["busiest_item"]:
-        lines.append(f"أكتر بند فيه حركة النهاردة: {stats['busiest_item']['name']}.")
+        lines.append(f"أكتر بند فيه حركة النهاردة: {i18n.item_ar(stats['busiest_item']['name'])}.")
 
     gear = det["safety_gear"]
     risk_ppe = det["safety_risk"]
@@ -137,7 +137,7 @@ def arabic_summary(stats: dict) -> list[str]:
     tr = stats["top_risk"]
     if tr:
         why = "، ".join(risk.explain_ar(f["feature"], f["value"]) for f in tr["factors"][:2])
-        line = f"أعلى خطر تأخير على بند {tr['name']} ({LEVEL_AR[tr['level']]}، {tr['probability'] * 100:.0f}%)"
+        line = f"أعلى خطر تأخير على بند {i18n.item_ar(tr['name'])} ({LEVEL_AR[tr['level']]}، {tr['probability'] * 100:.0f}%)"
         lines.append(line + (f"، والسبب: {why}." if why else "."))
 
     if stats["n_voice"]:
@@ -150,11 +150,11 @@ def arabic_summary(stats: dict) -> list[str]:
         if v["equipment"]:
             bits.append(f"{v['equipment']} معدة")
         detail = ("، " + " و".join(bits)) if bits else ""
-        lines.append(f"وفي {stats['n_voice']} ملاحظة صوتية من الموقع، أهمها على بند {v['work_item_name'] or 'غير محدد'}{detail}.")
+        lines.append(f"وفي {stats['n_voice']} ملاحظة صوتية من الموقع، أهمها على بند {i18n.item_ar(v['work_item_name'])}{detail}.")
 
     if stats["n_alerts"]:
         top = stats["alerts"][0]
-        what = AR_ALERT.get(top["kind"], "تنبيه").format(item=top.get("work_item_name") or "")
+        what = AR_ALERT.get(top["kind"], "تنبيه").format(item=i18n.item_ar(top.get("work_item_name")))
         plural = "تنبيهات محتاجة" if stats["n_alerts"] > 2 else "تنبيه محتاج"
         lines.append(f"في {stats['n_alerts']} {plural} متابعة، أهمهم: {what}.")
     else:
@@ -191,6 +191,7 @@ def build(project_id: int, on: date | None = None, persist: bool = True) -> dict
     on = on or db.today()
     stats = day_stats(project_id, on)
     lines = arabic_summary(stats)
+    lines = [i18n.isolate_numbers(line) for line in lines]
     stats["summary_ar_lines"] = lines
     stats["summary_ar"] = "\n".join(lines)
     stats["summary_en"] = english_summary(stats)

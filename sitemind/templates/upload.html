@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Upload &middot; SiteMind AI{% endblock %}
+{% block title %}إضافة صور &middot; SiteMind AI{% endblock %}
 {% block content %}
 
 <div class="page-head">
   <div>
-    <h1>Upload site photos</h1>
-    <p>Taken on a phone, uploaded here. Each photo is analysed on this machine and every detection is stored with the image, the timestamp and the work item.</p>
+    <h1>إضافة صور من الموقع</h1>
+    <p>الصور بتتصور بالموبايل وتترفع من هنا. كل صورة بتتحلل على نفس السيرفر، وكل كشف بيتخزن مع الصورة والوقت والبند.</p>
   </div>
 </div>
 
@@ -13,66 +13,66 @@
   <div class="card">
     <form method="post" enctype="multipart/form-data" id="upload-form">
       <div class="field">
-        <label for="photos">Site photos</label>
+        <label for="photos">صور الموقع</label>
         <label class="dropzone" id="dropzone" for="photos">
-          <strong>Tap to take a photo or choose files</strong>
-          <span id="drop-text">JPG or PNG, several at once is fine</span>
+          <strong>اضغط عشان تصور أو تختار صور</strong>
+          <span id="drop-text">JPG أو PNG، وينفع كذا صورة مرة واحدة</span>
           <input type="file" id="photos" name="photos" accept="image/*" capture="environment" multiple hidden>
         </label>
       </div>
 
       <div class="field">
-        <label for="work_item_id">Work item</label>
+        <label for="work_item_id">البند</label>
         <select name="work_item_id" id="work_item_id">
-          <option value="">Unassigned</option>
+          <option value="">غير محدد</option>
           {% for it in items %}
-          <option value="{{ it['id'] }}">{{ it['name'] }}</option>
+          <option value="{{ it['id'] }}">{{ it['name']|item_ar(it['category']) }}</option>
           {% endfor %}
         </select>
-        <div class="hint">Which part of the works this photo is evidence for.</div>
+        <div class="hint">الصورة دي دليل على أي جزء من الأعمال.</div>
       </div>
 
       <div class="field">
-        <label for="captured_at">Date and time the photo was taken</label>
+        <label for="captured_at">تاريخ ووقت تصوير الصورة</label>
         <input type="datetime-local" name="captured_at" id="captured_at" value="{{ today.isoformat() }}T09:30">
-        <div class="hint">Left empty, the app uses the camera timestamp in the file if there is one.</div>
+        <div class="hint">لو سبتها فاضية، التطبيق بياخد وقت الكاميرا من الملف لو موجود.</div>
       </div>
 
       <div class="field">
-        <label for="location_label">Location on site</label>
-        <input type="text" name="location_label" id="location_label" placeholder="e.g. Ch. 2+600 - northbound">
+        <label for="location_label">المكان في الموقع</label>
+        <input type="text" name="location_label" id="location_label" placeholder="مثال: ك 2+600 - الاتجاه الشمالي">
       </div>
 
       <div class="field">
-        <label for="note">Note (optional)</label>
-        <input type="text" name="note" id="note" placeholder="e.g. paving train working, 2 rollers">
+        <label for="note">ملاحظة (اختياري)</label>
+        <input type="text" name="note" id="note" placeholder="مثال: فرقة الرصف شغالة، 2 مدحلة">
       </div>
 
       <input type="hidden" name="gps_lat" id="gps_lat">
       <input type="hidden" name="gps_lon" id="gps_lon">
 
       <div class="btn-row">
-        <button class="btn accent" type="submit">Analyse photos</button>
-        <button class="btn ghost small" type="button" id="geo">Use my location</button>
+        <button class="btn accent" type="submit">حلّل الصور</button>
+        <button class="btn ghost small" type="button" id="geo">استخدم موقعي</button>
         <span class="small muted" id="geo-status"></span>
       </div>
     </form>
   </div>
 
   <div class="card">
-    <h2>What happens on upload</h2>
-    <p class="sub">The same pipeline runs for one photo or twenty.</p>
-    <ol class="small" style="padding-left:18px;color:#334155;line-height:1.9;margin:0">
-      <li>The image is resized to 1600 px and stored under <span class="mono">instance/uploads/</span>.</li>
-      <li>Two models run locally (ONNX Runtime): YOLOv8n for workers, equipment and vehicles, and a PPE model for hard hats, hi-vis vests and the workers missing them.</li>
-      <li>Every detection is written to SQLite: class, confidence, box, and the photo's time, place and work item.</li>
-      <li>The alert rules re-run for the whole project, and today's report is refreshed.</li>
+    <h2>بيحصل إيه وقت الرفع</h2>
+    <p class="sub">نفس المسار بيشتغل لصورة واحدة أو عشرين.</p>
+    <ol class="steps small">
+      <li>الصورة بتتصغر لـ 1600 بكسل وبتتخزن في <span class="mono">instance/uploads/</span>.</li>
+      <li>موديلين بيشتغلوا محليًا (ONNX Runtime): موديل YOLOv8n للعمال والمعدات والعربيات، وموديل معدات الوقاية للخوذات والسديريات والعمال اللي ناقصهم.</li>
+      <li>كل كشف بيتكتب في قاعدة SQLite: الفئة، الثقة، الإطار، ووقت ومكان الصورة والبند.</li>
+      <li>قواعد التنبيهات بتعيد الشغل على المشروع كله، وتقرير النهاردة بيتحدث.</li>
     </ol>
     <hr class="sep">
     <div class="small muted">
-      Site model (COCO): person, truck, car, bus, motorcycle, bicycle.
-      PPE model: hard hat, hi-vis vest, no hard hat, no vest. A bare head or a missing vest is stored as a
-      safety gap and raises its own alert.
+      موديل الموقع (COCO): شخص، شاحنة، سيارة، أتوبيس، موتوسيكل، عجلة.
+      موديل الوقاية: خوذة، سديرية فسفورية، من غير خوذة، من غير سديرية. الرأس المكشوف أو السديرية الناقصة
+      بتتخزن كنقص في الوقاية وبتولّد تنبيه لوحدها.
     </div>
   </div>
 </div>
@@ -80,8 +80,8 @@
 {% if results %}
 <div class="page-head" style="margin-top:26px">
   <div>
-    <h1>Analysis result</h1>
-    <p>{{ results|length }} photo(s) processed just now. Boxes are the detections that were written to the database.</p>
+    <h1>نتيجة التحليل</h1>
+    <p>{{ results|length }} صورة اتعالجت دلوقتي. الإطارات دي هي الكشوف اللي اتكتبت في قاعدة البيانات.</p>
   </div>
 </div>
 {% for r in results %}
@@ -92,33 +92,33 @@
         {% for b in r['boxes'] %}
         <div class="box {{ b['category'] }}"
              style="left:{{ b['left'] }}%;top:{{ b['top'] }}%;width:{{ b['width'] }}%;height:{{ b['height'] }}%">
-          {% if b['show_tag'] %}<span class="tag">{{ b['label'] }} {{ (b['confidence'] * 100)|round(0)|int }}%</span>{% endif %}
+          {% if b['show_tag'] %}<span class="tag">{{ b['label']|class_ar }} {{ (b['confidence'] * 100)|round(0)|int }}%</span>{% endif %}
         </div>
         {% endfor %}
       </div>
       <div>
-        <h2>{{ r['photo']['work_item_name'] or 'Unassigned' }}</h2>
-        <p class="sub">{{ r['photo']['captured_at']|dtfmt('%d %b %Y, %H:%M') }} &middot; {{ r['photo']['location_label'] or 'no location' }}</p>
+        <h2>{{ r['photo']['work_item_name']|item_ar }}</h2>
+        <p class="sub">{{ r['photo']['captured_at']|dtfmt('%d %b %Y، %H:%M') }} &middot; {{ (r['photo']['location_label']|place_ar) or 'من غير مكان' }}</p>
         <div class="kv">
-          <div><div class="k">Workers</div><div class="v">{{ r['photo']['n_personnel'] }}</div></div>
-          <div><div class="k">Equipment</div><div class="v">{{ r['photo']['n_equipment'] }}</div></div>
-          <div><div class="k">PPE seen</div><div class="v">{{ r['photo']['n_safety_gear'] }}</div></div>
-          <div><div class="k">PPE gaps</div><div class="v">{{ r['photo']['n_safety_risk'] }}</div></div>
+          <div><div class="k">عمال</div><div class="v">{{ r['photo']['n_personnel'] }}</div></div>
+          <div><div class="k">معدات</div><div class="v">{{ r['photo']['n_equipment'] }}</div></div>
+          <div><div class="k">وقاية متشافة</div><div class="v">{{ r['photo']['n_safety_gear'] }}</div></div>
+          <div><div class="k">نقص وقاية</div><div class="v">{{ r['photo']['n_safety_risk'] }}</div></div>
         </div>
         <table style="margin-top:12px">
-          <thead><tr><th>Class</th><th>Category</th><th class="num">Conf.</th></tr></thead>
+          <thead><tr><th>الفئة المكتشفة</th><th>النوع</th><th class="num">الثقة</th></tr></thead>
           <tbody>
           {% for b in r['boxes'] %}
             <tr>
-              <td>{{ b['label'] }}</td>
-              <td><span class="badge {{ b['category'] }}">{{ b['category'] }}</span></td>
+              <td>{{ b['label']|class_ar }}</td>
+              <td><span class="badge {{ b['category'] }}">{{ b['category']|category_ar }}</span></td>
               <td class="num">{{ (b['confidence'] * 100)|round(0)|int }}%</td>
             </tr>
           {% endfor %}
           </tbody>
         </table>
         <div style="margin-top:12px">
-          <a class="btn ghost small" href="{{ url_for('photo_detail', photo_id=r['photo']['id']) }}">Open stored record</a>
+          <a class="btn ghost small" href="{{ url_for('photo_detail', photo_id=r['photo']['id']) }}">افتح السجل المحفوظ</a>
         </div>
       </div>
     </div>
@@ -135,8 +135,8 @@ const drop = document.getElementById('dropzone');
 const text = document.getElementById('drop-text');
 input.addEventListener('change', () => {
   if (input.files.length) {
-    text.textContent = input.files.length + ' photo(s) selected: ' +
-      Array.from(input.files).map(f => f.name).join(', ');
+    text.textContent = input.files.length + ' صورة مختارة: ' +
+      Array.from(input.files).map(f => f.name).join('، ');
   }
 });
 ['dragover','dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('drag'); }));
@@ -145,13 +145,13 @@ drop.addEventListener('drop', ev => { input.files = ev.dataTransfer.files; input
 
 document.getElementById('geo').addEventListener('click', () => {
   const status = document.getElementById('geo-status');
-  if (!navigator.geolocation) { status.textContent = 'Geolocation not available in this browser.'; return; }
-  status.textContent = 'Locating...';
+  if (!navigator.geolocation) { status.textContent = 'تحديد الموقع مش متاح في المتصفح ده.'; return; }
+  status.textContent = 'بيحدد الموقع...';
   navigator.geolocation.getCurrentPosition(pos => {
     document.getElementById('gps_lat').value = pos.coords.latitude.toFixed(6);
     document.getElementById('gps_lon').value = pos.coords.longitude.toFixed(6);
-    status.textContent = 'Location attached (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + ')';
-  }, err => { status.textContent = 'Could not get location: ' + err.message; });
+    status.textContent = 'الموقع اتسجل (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + ')';
+  }, err => { status.textContent = 'مش عارف أجيب الموقع: ' + err.message; });
 });
 </script>
 {% endblock %}

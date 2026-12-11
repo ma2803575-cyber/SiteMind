@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Delay risk &middot; SiteMind AI{% endblock %}
+{% block title %}خطر التأخير &middot; SiteMind AI{% endblock %}
 {% block content %}
 
 <div class="page-head">
   <div>
-    <h1>Delay risk by work item</h1>
-    <p>Gradient boosting over schedule variance, crew presence, equipment activity, evidence gaps and open alerts. Each score lists the factors that moved it.</p>
+    <h1>خطر التأخير لكل بند</h1>
+    <p>موديل Gradient boosting على فرق التنفيذ، حضور العمالة، حركة المعدات، فجوات الأدلة، والتنبيهات المفتوحة. كل درجة معاها العوامل اللي حركتها.</p>
   </div>
   <form method="post" action="{{ url_for('recompute_risk') }}">
-    <button class="btn accent" type="submit">Re-score from latest evidence</button>
+    <button class="btn accent" type="submit">احسب المخاطر من آخر الأدلة</button>
   </form>
 </div>
 
@@ -17,14 +17,14 @@
   <div class="card risk-card {{ r['level'] }}">
     <div class="risk-head">
       <div>
-        <h2 style="margin-bottom:2px">{{ r['item']['name'] }}</h2>
+        <h2 style="margin-bottom:2px">{{ r['item']['name']|item_ar(r['item']['category']) }}</h2>
         <p class="sub" style="margin:0">
-          actual {{ r['item']['actual_pct']|round(0)|int }}% &middot; planned {{ r['planned_pct']|round(0)|int }}%
-          &middot; {{ r['variance']|signed }} pts
+          الفعلي {{ r['item']['actual_pct']|round(0)|int|pct }} &middot; المخطط {{ r['planned_pct']|round(0)|int|pct }}
+          &middot; {{ r['variance']|signed }} نقطة
         </p>
       </div>
-      <div style="text-align:right">
-        <span class="badge {{ r['level'] }}">{{ r['level'] }} risk</span>
+      <div style="text-align:left">
+        <span class="badge {{ r['level'] }}">خطر {{ r['level']|level_ar }}</span>
         <div class="risk-prob">{{ (r['probability'] * 100)|round(0)|int }}<small>%</small></div>
       </div>
     </div>
@@ -34,21 +34,21 @@
       {% for f in r['factors'] %}
       <li class="{{ 'down' if f['delta'] < 0 }}">
         <span class="dot"></span>
-        <span>{{ f['text'] }}</span>
+        <span>{{ explain_ar(f['feature'], f['value']) }}</span>
       </li>
       {% else %}
-      <li><span class="muted">Nothing unusual in this item's evidence.</span></li>
+      <li><span class="muted">مفيش حاجة غير عادية في أدلة البند ده.</span></li>
       {% endfor %}
     </ul>
 
     <details style="margin-top:10px">
-      <summary class="small" style="cursor:pointer;color:#1d4ed8">Model inputs for this item</summary>
+      <summary class="small link">مدخلات الموديل للبند ده</summary>
       <table style="margin-top:8px">
-        <thead><tr><th>Feature</th><th class="num">Value</th><th class="num">Training baseline</th></tr></thead>
+        <thead><tr><th>المتغير</th><th class="num">القيمة</th><th class="num">خط الأساس في التدريب</th></tr></thead>
         <tbody>
         {% for k, v in r['features'].items() %}
           <tr>
-            <td class="mono">{{ k }}</td>
+            <td><span class="mono">{{ k }}</span><div class="small muted">{{ k|feature_ar }}</div></td>
             <td class="num">{{ v }}</td>
             <td class="num muted">{{ r['factors']|selectattr('feature','equalto',k)|map(attribute='baseline')|first or '-' }}</td>
           </tr>
@@ -62,15 +62,15 @@
 
 {% if unscored %}
 <div class="card" style="margin-top:16px">
-  <h2>Not scored</h2>
-  <p class="sub">Only items that are under way get a delay score. A finished item cannot be late, and an item that has not started has no evidence to judge yet.</p>
+  <h2>بنود من غير درجة</h2>
+  <p class="sub">البنود اللي شغالة بس هي اللي بتاخد درجة تأخير. بند خلص مش هيتأخر، وبند لسه مابدأش مفيش عليه أدلة.</p>
   <table>
-    <thead><tr><th>Work item</th><th>Status</th><th class="num">Actual</th><th class="num">Planned</th><th>Starts</th></tr></thead>
+    <thead><tr><th>البند</th><th>الحالة</th><th class="num">الفعلي</th><th class="num">المخطط</th><th>يبدأ</th></tr></thead>
     <tbody>
     {% for r in unscored %}
       <tr>
-        <td>{{ r['item']['name'] }}</td>
-        <td><span class="badge neutral">{{ 'complete' if r['status'] == 'complete' else 'not started' }}</span></td>
+        <td>{{ r['item']['name']|item_ar(r['item']['category']) }}</td>
+        <td><span class="badge neutral">{{ r['status']|status_ar }}</span></td>
         <td class="num">{{ r['item']['actual_pct']|round(0)|int }}%</td>
         <td class="num">{{ r['planned_pct']|round(0)|int }}%</td>
         <td class="small muted">{{ r['item']['planned_start']|datefmt }}</td>
@@ -82,19 +82,19 @@
 {% endif %}
 
 <div class="card" style="margin-top:16px">
-  <h2>How to read this</h2>
-  <div class="small muted" style="line-height:1.8">
+  <h2>إزاي تقرا الرقم ده</h2>
+  <div class="small muted" style="line-height:1.9">
     <p style="margin:0 0 8px">
-      The model is a real <span class="mono">HistGradientBoostingClassifier</span> trained on simulated project history,
-      with a fixed seed so the numbers reproduce exactly. Held-out performance:
-      AUC <strong>{{ metrics['auc'] }}</strong>, accuracy <strong>{{ metrics['accuracy'] }}</strong>
-      on {{ metrics['test_rows'] }} unseen rows ({{ metrics['train_rows'] }} for training).
-      Model version <span class="mono">{{ model_version }}</span>, trained {{ trained_at|replace('T',' ')|truncate(16, True, '') }}.
+      الموديل <span class="mono">HistGradientBoostingClassifier</span> حقيقي، متدرب على تاريخ مشاريع محاكاة،
+      وبذرة ثابتة عشان الأرقام تتكرر بنفس القيمة. النتيجة على بيانات محجوزة:
+      AUC <strong>{{ metrics['auc'] }}</strong>، الدقة <strong>{{ metrics['accuracy'] }}</strong>
+      على {{ metrics['test_rows'] }} سطر مشافهوش قبل كده ({{ metrics['train_rows'] }} سطر للتدريب).
+      نسخة الموديل <span class="mono">{{ model_version }}</span>، اتدرب {{ trained_at|replace('T',' ')|truncate(16, True, '') }}.
     </p>
     <p style="margin:0">
-      "Factors" are one-at-a-time ablations: the score is recomputed with that one input set back to the training
-      baseline, and the shift in log-odds is shown. It is not SHAP, and it is not a causal claim - it says which
-      inputs the model leaned on, which is what a site engineer needs to check first.
+      «العوامل» دي اختبار واحد-واحد: الدرجة بتتحسب تاني وكل متغير بيرجع لوحده لخط الأساس، والفرق في
+      الـ log-odds هو اللي بيظهر. دي مش SHAP ومش حكم سببي، هي بس بتقول الموديل اتكأ على إيه،
+      وده اللي مهندس الموقع لازم يراجعه الأول.
     </p>
   </div>
 </div>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,29 +13,29 @@
         <div class="brand-mark">SM</div>
         <div class="brand-name">
           SiteMind AI
-          <small>evidence-based progress monitoring</small>
+          <small>متابعة تنفيذ الموقع بالأدلة</small>
         </div>
       </div>
       <div class="topbar-spacer"></div>
       {% if project %}
       <div class="topbar-meta">
-        <strong>{{ project['name'] }}</strong>
-        {{ project['location'] }}{% if project_day %} &middot; day {{ project_day }}{% endif %}
-        &middot; {{ project['start_date']|datefmt('%d %b %Y') }} &rarr; {{ project['end_date']|datefmt('%d %b %Y') }}
+        <strong>{{ project['name']|project_ar }}</strong>
+        {{ project['location']|location_ar }} &middot; اليوم {{ project_day }}
+        &middot; من {{ project['start_date']|datefmt('%d %b %Y') }} إلى {{ project['end_date']|datefmt('%d %b %Y') }}
       </div>
       {% endif %}
     </div>
     <nav class="tabs">
-      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if active_page == 'dashboard' }}">Dashboard</a>
-      <a href="{{ url_for('upload') }}" class="{{ 'active' if active_page == 'upload' }}">Upload</a>
-      <a href="{{ url_for('photo_list') }}" class="{{ 'active' if active_page == 'photos' }}">Evidence</a>
-      <a href="{{ url_for('voice_note') }}" class="{{ 'active' if active_page == 'voice' }}">Voice note</a>
-      <a href="{{ url_for('progress') }}" class="{{ 'active' if active_page == 'progress' }}">Progress vs plan</a>
-      <a href="{{ url_for('risk_view') }}" class="{{ 'active' if active_page == 'risk' }}">Delay risk</a>
-      <a href="{{ url_for('reports') }}" class="{{ 'active' if active_page == 'reports' }}">Daily report</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if active_page == 'dashboard' }}">لوحة الموقع</a>
+      <a href="{{ url_for('upload') }}" class="{{ 'active' if active_page == 'upload' }}">إضافة صور</a>
+      <a href="{{ url_for('photo_list') }}" class="{{ 'active' if active_page == 'photos' }}">سجل الأدلة</a>
+      <a href="{{ url_for('voice_note') }}" class="{{ 'active' if active_page == 'voice' }}">ملاحظة صوتية</a>
+      <a href="{{ url_for('progress') }}" class="{{ 'active' if active_page == 'progress' }}">التنفيذ مقابل الخطة</a>
+      <a href="{{ url_for('risk_view') }}" class="{{ 'active' if active_page == 'risk' }}">خطر التأخير</a>
+      <a href="{{ url_for('reports') }}" class="{{ 'active' if active_page == 'reports' }}">التقرير اليومي</a>
       {% if open_alert_count %}
-      <span style="margin-left:auto"></span>
-      <a href="{{ url_for('dashboard') }}#alerts">Open alerts <span class="pill">{{ open_alert_count }}</span></a>
+      <span class="nav-spacer"></span>
+      <a href="{{ url_for('dashboard') }}#alerts">تنبيهات مفتوحة <span class="pill">{{ open_alert_count }}</span></a>
       {% endif %}
     </nav>
   </header>
@@ -50,9 +50,8 @@
   </main>
 
   <footer class="site">
-    SiteMind AI &middot; course graduation project prototype. Detection: YOLOv8n (COCO classes) running locally on
-    ONNX Runtime. Schedule dates, reported progress and the delay model's training data are demo data, not a real
-    site record.
+    SiteMind AI &middot; نموذج مشروع تخرج. الكشف بموديل YOLOv8n (فئات COCO) شغال محليًا على
+    ONNX Runtime. تواريخ الخطة والنسب المسجلة وبيانات تدريب موديل التأخير بيانات تجريبية، مش سجل موقع حقيقي.
   </footer>
   {% block scripts %}{% endblock %}
 </body>
