@@ -40,15 +40,34 @@ Voice notes are an optional extra. They need `pip install -r requirements-voice.
 
 The repo is ready for Render's free plan: `render.yaml` (Blueprint), `Procfile`, `.python-version` (3.12.7) and `requirements.txt`.
 
-Steps, once, for the owner of the GitHub account:
+Two ways, both free. The first is the shortest: it needs no GitHub authorization,
+because the repository is public. The second reads `render.yaml` and redeploys on
+every push, which needs Render connected to GitHub.
 
-1. Sign in at <https://dashboard.render.com> with GitHub. No card is needed on the free plan.
-2. **New +** &rarr; **Blueprint**, choose the `SiteMind` repo, **Connect**.
-3. Render reads `render.yaml` and fills everything itself: service name `sitemind`, region Frankfurt, instance type **Free**, build command `pip install -r requirements.txt`, start command `gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT`, health check `/healthz`. Nothing to type.
-4. Press **Apply** / **Deploy Blueprint**. The first build takes 3 to 6 minutes.
-5. The public link is on the service page, of the form `https://sitemind.onrender.com`.
+**Shortest: deploy straight from the public repo URL**
 
-If you create an ordinary **New + &rarr; Web Service** instead of a Blueprint, Render detects Python and fills build `pip install -r requirements.txt` and start `gunicorn app:app`; you only pick the region (Frankfurt is closest) and the **Free** instance type.
+1. Sign in at <https://dashboard.render.com>. No card is needed on the free plan.
+2. **New +** &rarr; **Web Service** &rarr; choose **Public Git Repository**.
+3. Paste `https://github.com/ma2803575-cyber/SiteMind` and press **Connect**.
+4. Leave the name (`sitemind`), the language (Python 3) and the branch (`main`) as
+   they are. Render fills build command `pip install -r requirements.txt` and start
+   command `gunicorn app:app`. Both are correct as filled: `gunicorn.conf.py` in the
+   repo binds the port from `$PORT` and sets the workers, threads and timeout.
+5. Region **Frankfurt** (closest to Egypt), instance type **Free**.
+6. **Deploy Web Service**. The first build takes 3 to 6 minutes.
+7. The link is on the service page, of the form `https://sitemind.onrender.com`.
+
+A service deployed this way does not redeploy when you push: use **Manual Deploy**
+on its page after a change.
+
+**With render.yaml (redeploys on every push)**
+
+1. **New +** &rarr; **Blueprint**, connect GitHub if asked, and give Render access to
+   the `SiteMind` repo.
+2. Render reads `render.yaml` and fills everything itself: name `sitemind`, region
+   Frankfurt, **Free** plan, the same build and start commands, health check
+   `/healthz`, and a generated secret.
+3. Press **Apply**. Pushes to `main` then deploy themselves.
 
 What the free link does and does not do:
 
