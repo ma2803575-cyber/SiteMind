@@ -14,6 +14,7 @@ Screens
 from __future__ import annotations
 
 import os
+import shutil
 import threading
 import time
 import uuid
@@ -545,10 +546,39 @@ def _run_seed() -> None:
         _seed["seconds"] = round(time.time() - started, 1)
 
 
+PRESEED_DIR = os.path.join(BASE_DIR, "seed_instance")
+
+
+def _restore_preseeded() -> bool:
+    """Copy the demo data shipped with the repo instead of re-running the detector.
+
+    A hosted instance starts with an empty disk, and running the two detection
+    models on a free server takes minutes, so the seeded database, uploads and
+    thumbnails are committed under seed_instance/ and copied into place on boot.
+    """
+    src_db = os.path.join(PRESEED_DIR, "sitemind.db")
+    if not os.path.exists(src_db):
+        return False
+    try:
+        os.makedirs(db.INSTANCE_DIR, exist_ok=True)
+        shutil.copy2(src_db, db.DB_PATH)
+        for name, target in (("uploads", db.UPLOAD_DIR), ("thumbs", db.THUMB_DIR)):
+            src = os.path.join(PRESEED_DIR, name)
+            if os.path.isdir(src):
+                shutil.copytree(src, target, dirs_exist_ok=True)
+        return True
+    except Exception:
+        app.logger.exception("Restoring the pre-seeded demo data failed")
+        return False
+
+
 def start_up(background: bool = True) -> None:
     db.init_db()
     row = db.query_one("SELECT COUNT(*) AS c FROM projects")
     if row and row["c"]:
+        _seed["done"] = True
+        return
+    if _restore_preseeded():
         _seed["done"] = True
         return
     if not background:
