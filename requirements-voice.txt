@@ -1,0 +1,5 @@
+# Optional extra: Egyptian-Arabic voice notes.
+# Not installed on the hosted demo (the model is ~480 MB and the free server has
+# 512 MB of RAM). Install it on a laptop with:
+#   pip install -r requirements-voice.txt
+faster-whisper>=1.0

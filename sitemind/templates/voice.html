@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Voice note &middot; SiteMind AI{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Voice note from site</h1>
+    <p>Record in Egyptian Arabic. The transcript is made on this machine with Whisper, then split into fields you can correct before saving.</p>
+  </div>
+</div>
+
+{% if error %}
+<div class="flash error">{{ error }}</div>
+{% endif %}
+
+{% if not voice_ok %}
+<div class="flash info">
+  <strong>Voice notes are not available on this copy.</strong> {{ voice_reason }}
+</div>
+{% endif %}
+
+<div class="grid cols-2">
+  <div class="card">
+    <h2>1. Record or upload</h2>
+    {% if voice_ok %}
+    <p class="sub">Nothing leaves this machine. The Whisper model runs on the CPU.</p>
+
+    <form method="post" enctype="multipart/form-data" id="voice-form">
+      <div class="field">
+        <label>Voice note</label>
+        <div class="btn-row" style="margin-bottom:10px">
+          <button class="btn accent" type="button" id="rec">Record</button>
+          <button class="btn ghost" type="button" id="stop" disabled>Stop</button>
+          <span class="small muted" id="rec-status">not recording</span>
+        </div>
+        <input type="file" name="audio" id="audio-file" accept="audio/*" capture>
+        <div class="hint">On a phone, "Choose file" also lets you record straight into the browser.</div>
+      </div>
+      <input type="hidden" name="report_date" value="{{ today.isoformat() }}">
+      <div class="btn-row">
+        <button class="btn" type="submit">Transcribe</button>
+      </div>
+    </form>
+
+    <hr class="sep">
+    <div class="small muted">
+      First run downloads the Whisper <span class="mono">small</span> model (~480 MB) once:
+      <span class="mono">python scripts/setup_voice.py</span>. After that it works offline.
+    </div>
+    {% else %}
+    <p class="sub">Speech to text runs on the machine that serves this page. The free server has
+       512 MB of memory, which is not enough for the 480 MB Whisper model, so it is left out here.</p>
+    <div class="small muted" style="margin-top:12px">
+      To use it: run <span class="mono">./run.sh</span> on a laptop, then
+      <span class="mono">python scripts/setup_voice.py</span> once.
+    </div>
+    <div class="small muted" style="margin-top:12px">
+      The rest of the site is live on this copy: photo detection, the evidence history,
+      progress against plan, delay risk and the daily report.
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>2. Check and save</h2>
+    <p class="sub">The transcript is on the left of each field, so a misheard number is easy to fix.</p>
+
+    {% if draft %}
+    <div class="arabic-block arabic" style="margin-bottom:14px">
+      {{ draft['text'] }}
+    </div>
+    <div class="small muted" style="margin-bottom:12px">
+      {{ draft['model'] }} &middot; language {{ draft['language'] }} ({{ draft['language_probability'] }})
+      &middot; {{ draft['duration'] }}s of audio
+    </div>
+
+    <form method="post" action="{{ url_for('voice_save') }}">
+      <input type="hidden" name="transcript" value="{{ draft['text'] }}">
+      <input type="hidden" name="audio_filename" value="{{ draft['audio_filename'] }}">
+      <input type="hidden" name="model" value="{{ draft['model'] }}">
+      <input type="hidden" name="duration" value="{{ draft['duration'] }}">
+      <input type="hidden" name="report_date" value="{{ draft['report_date'] }}">
+
+      <div class="field">
+        <label for="work_item_id">Work item (parsed)</label>
+        <select name="work_item_id" id="work_item_id">
+          <option value="">Not sure</option>
+          {% for it in items %}
+          <option value="{{ it['id'] }}" {{ 'selected' if draft['work_item_id'] == it['id'] }}>{{ it['name'] }}</option>
+          {% endfor %}
+        </select>
+        {% if draft['matches'] %}
+        <div class="hint">Matched on: {{ draft['matches']|map(attribute='name')|join(', ') }}</div>
+        {% else %}
+        <div class="hint">No work item keyword was recognised in the transcript.</div>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label for="progress_pct">Progress reported, %</label>
+        <input type="number" name="progress_pct" id="progress_pct" min="0" max="100" step="1"
+               value="{{ draft['progress_pct'] if draft['progress_pct'] is not none else '' }}">
+        <div class="hint">Saving with a work item also updates its progress and adds a progress update.</div>
+      </div>
+
+      <div class="grid cols-2" style="gap:10px">
+        <div class="field">
+          <label for="crew">Crew on site</label>
+          <input type="number" name="crew" id="crew" min="0" value="{{ draft['crew'] if draft['crew'] is not none else '' }}">
+        </div>
+        <div class="field">
+          <label for="equipment">Equipment</label>
+          <input type="number" name="equipment" id="equipment" min="0" value="{{ draft['equipment'] if draft['equipment'] is not none else '' }}">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="note">Note</label>
+        <textarea name="note" id="note" rows="2">{{ draft['note'] }}</textarea>
+      </div>
+
+      <button class="btn accent" type="submit">Save to daily report</button>
+    </form>
+    {% else %}
+    <div class="empty">Record something and press Transcribe. The parsed fields appear here.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Recent voice notes</h2>
+  <p class="sub">Each one keeps its transcript next to what was parsed from it.</p>
+  <table>
+    <thead><tr><th>When</th><th>Work item</th><th class="num">%</th><th class="num">Crew</th><th class="num">Equip</th><th>Transcript</th></tr></thead>
+    <tbody>
+    {% for n in notes %}
+      <tr>
+        <td class="small">{{ n['created_at']|dtfmt('%d %b, %H:%M') }}</td>
+        <td class="small">{{ n['work_item_name'] or '-' }}</td>
+        <td class="num">{{ n['progress_pct']|round(0)|int if n['progress_pct'] is not none else '-' }}</td>
+        <td class="num">{{ n['crew'] if n['crew'] is not none else '-' }}</td>
+        <td class="num">{{ n['equipment'] if n['equipment'] is not none else '-' }}</td>
+        <td class="small" dir="rtl" style="text-align:right">{{ n['transcript'] }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6"><div class="empty">No voice notes saved yet.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if voice_ok %}
+<script>
+let mediaRecorder = null, chunks = [], stream = null;
+const rec = document.getElementById('rec'), stop = document.getElementById('stop');
+const status = document.getElementById('rec-status'), fileInput = document.getElementById('audio-file');
+
+rec.addEventListener('click', async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    chunks = [];
+    mediaRecorder.ondataavailable = e => chunks.push(e.data);
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const file = new File([blob], 'note.webm', { type: 'audio/webm' });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      fileInput.files = dt.files;
+      status.textContent = 'recorded ' + Math.round(blob.size / 1024) + ' KB - press Transcribe';
+      stream.getTracks().forEach(t => t.stop());
+    };
+    mediaRecorder.start();
+    rec.disabled = true; stop.disabled = false;
+    status.textContent = 'recording...';
+  } catch (err) {
+    status.textContent = 'microphone not available: ' + err.message;
+  }
+});
+stop.addEventListener('click', () => {
+  if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+  rec.disabled = false; stop.disabled = true;
+});
+</script>
+{% endif %}
+{% endblock %}

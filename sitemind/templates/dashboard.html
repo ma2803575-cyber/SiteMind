@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; SiteMind AI{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Site dashboard</h1>
+    <p>{{ today|datefmt('%A, %d %B %Y') }} &middot; {{ overview['items']|length }} work items &middot; last 7 days of evidence</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn accent" href="{{ url_for('upload') }}">Upload site photos</a>
+    <a class="btn ghost" href="{{ url_for('reports') }}">Today's report</a>
+  </div>
+</div>
+
+<div class="grid cols-4">
+  <div class="card stat">
+    <div class="label">Progress</div>
+    <div class="value">{{ overview['actual_pct'] }}<small>%</small></div>
+    <div class="foot">planned {{ overview['planned_pct'] }}%</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Variance</div>
+    <div class="value" style="color:{{ '#b91c1c' if overview['variance'] < -2 else ('#15803d' if overview['variance'] > 2 else '#0f172a') }}">
+      {{ overview['variance']|signed }}<small> pts</small>
+    </div>
+    <div class="foot">{{ 'behind plan' if overview['variance'] < 0 else 'ahead of plan' }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Evidence this week</div>
+    <div class="value">{{ week['photos'] or 0 }}<small> photos</small></div>
+    <div class="foot">{{ week['personnel'] or 0 }} workers &middot; {{ week['equipment'] or 0 }} equipment{% if week['safety_risk'] %} &middot; <span style="color:#9f1239">{{ week['safety_risk'] }} PPE gaps</span>{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Open alerts</div>
+    <div class="value">{{ open_alert_count }}</div>
+    <div class="foot">{{ alerts|length }} shown below</div>
+  </div>
+</div>
+
+<div class="grid cols-2" style="margin-top:16px">
+  <div class="card">
+    <h2>Progress vs plan</h2>
+    <p class="sub">Weighted by each item's share of the contract. The dark tick is where the plan says it should be today.</p>
+    {% for row in progress_rows %}
+      <div class="bar-row">
+        <div class="top">
+          <span class="name">{{ row['name'] }}</span>
+          <span class="nums">{{ row['actual']|round(0)|int }}% &middot; plan {{ row['planned']|round(0)|int }}%</span>
+        </div>
+        <div class="bar">
+          <div class="fill {{ 'bad' if row['variance'] <= -10 else ('behind' if row['variance'] < -2 else '') }}"
+               style="width:{{ row['actual'] }}%"></div>
+          <div class="plan" style="left:{{ row['planned'] }}%"></div>
+        </div>
+      </div>
+    {% endfor %}
+    <div style="margin-top:6px"><a class="small" href="{{ url_for('progress') }}">Full breakdown and progress updates &rarr;</a></div>
+  </div>
+
+  <div class="card">
+    <h2>Delay risk</h2>
+    <p class="sub">Gradient boosting over schedule variance, crew presence, equipment activity and evidence gaps.</p>
+    {% for r in risks %}
+      <div style="padding:10px 0;border-top:1px solid var(--line)">
+        <div class="risk-head">
+          <div>
+            <div class="title" style="font-weight:600;font-size:13.5px">{{ r['item']['name'] }}</div>
+            <div class="meta muted small">{{ r['factors'][0]['text'] if r['factors'] else 'no strong factors' }}</div>
+          </div>
+          <div style="text-align:right">
+            <span class="badge {{ r['level'] }}">{{ r['level'] }}</span>
+            <div class="risk-prob" style="font-size:18px">{{ (r['probability'] * 100)|round(0)|int }}%</div>
+          </div>
+        </div>
+        <div class="meter {{ r['level'] }}"><span style="width:{{ (r['probability'] * 100)|round(0)|int }}%"></span></div>
+      </div>
+    {% endfor %}
+    <div style="margin-top:12px"><a class="small" href="{{ url_for('risk_view') }}">All work items and the factors behind them &rarr;</a></div>
+  </div>
+</div>
+
+<div class="grid cols-2" style="margin-top:16px">
+  <div class="card">
+    <h2>Latest evidence</h2>
+    <p class="sub">Every photo is stored with its detections, timestamp and location.</p>
+    <div class="thumbs">
+      {% for p in latest %}
+      <a class="thumb" href="{{ url_for('photo_detail', photo_id=p['id']) }}">
+        <div class="img"><img src="{{ url_for('thumb_file', filename=p['thumb_filename']) }}" alt=""></div>
+        <div class="cap">
+          <strong>{{ p['work_item_name'] or 'Unassigned' }}</strong>
+          {{ p['captured_at']|dtfmt }} &middot; {{ p['n_personnel'] }}w / {{ p['n_equipment'] }}e
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card" id="alerts">
+    <h2>Open alerts</h2>
+    <p class="sub">Each one keeps the photo and the detection that raised it.</p>
+    <ul class="list">
+      {% for a in alerts %}
+      <li>
+        <div style="display:flex;gap:11px;align-items:flex-start">
+          {% if a['thumb_filename'] %}
+          <a href="{{ url_for('photo_detail', photo_id=a['photo_id']) }}" style="flex:none">
+            <img src="{{ url_for('thumb_file', filename=a['thumb_filename']) }}" alt=""
+                 style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">
+          </a>
+          {% endif %}
+          <div style="flex:1">
+            <div class="title">{{ a['title'] }}</div>
+            <div class="meta">{{ a['message'] }}</div>
+            <div class="meta" style="margin-top:4px">
+              <span class="badge {{ a['severity'] }}">{{ a['severity'] }}</span>
+              <span class="muted small">{{ a['created_at']|dtfmt }}</span>
+            </div>
+          </div>
+          <form method="post" action="{{ url_for('ack_alert', alert_id=a['id']) }}" style="flex:none">
+            <button class="btn ghost small" type="submit">Ack</button>
+          </form>
+        </div>
+      </li>
+      {% else %}
+      <li><div class="empty">No open alerts.</div></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+{% if last_report %}
+<div class="card" style="margin-top:16px">
+  <h2>Latest summary line</h2>
+  <p class="sub">{{ last_report['report_date']|datefmt }}</p>
+  <div class="arabic-block arabic">{{ last_report['summary_ar'] }}</div>
+  <div style="margin-top:10px"><a class="small" href="{{ url_for('reports') }}">Open the daily report &rarr;</a></div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Daily report &middot; SiteMind AI{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Daily site report</h1>
+    <p>{{ on|datefmt('%A, %d %B %Y') }} &middot; built from the photos and detections stored for that day</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn ghost small" href="{{ url_for('reports', date=prev_day) }}">&larr; {{ prev_day|datefmt('%d %b') }}</a>
+    <a class="btn ghost small" href="{{ url_for('reports', date=today.isoformat()) }}">Today</a>
+    <a class="btn ghost small" href="{{ url_for('reports', date=next_day) }}">{{ next_day|datefmt('%d %b') }} &rarr;</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>الملخص اليومي</h2>
+  <p class="sub">Egyptian Arabic summary line for the site engineer</p>
+  <div class="arabic-block arabic">
+    {% for line in stats['summary_ar_lines'] %}
+    <p style="margin:0 0 6px">{{ line }}</p>
+    {% endfor %}
+  </div>
+  <p class="small muted" style="margin:12px 0 0">{{ stats['summary_en'] }}</p>
+</div>
+
+<div class="grid cols-4" style="margin-top:16px">
+  <div class="card stat">
+    <div class="label">Photos</div>
+    <div class="value">{{ stats['n_photos'] }}</div>
+    <div class="foot">on {{ on|datefmt('%d %b') }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Workers seen</div>
+    <div class="value">{{ stats['detections']['personnel'] }}</div>
+    <div class="foot">across those photos</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Equipment seen</div>
+    <div class="value">{{ stats['detections']['equipment'] }}</div>
+    <div class="foot">{{ stats['detections']['vehicle'] }} vehicles too</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Alerts</div>
+    <div class="value">{{ stats['n_alerts'] }}</div>
+    <div class="foot">raised that day</div>
+  </div>
+</div>
+
+<div class="grid cols-2" style="margin-top:16px">
+  <div class="card">
+    <h2>Site photos that day</h2>
+    <p class="sub">Every row here is a stored photo with its detections.</p>
+    <div class="thumbs">
+      {% for p in stats['photos'] %}
+      <a class="thumb" href="{{ url_for('photo_detail', photo_id=p['id']) }}">
+        <div class="img"><img src="{{ url_for('thumb_file', filename=p['thumb_filename']) }}" alt=""></div>
+        <div class="cap">
+          <strong>{{ p['work_item_name'] or 'Unassigned' }}</strong>
+          {{ p['captured_at']|dtfmt('%H:%M') }} &middot; {{ p['n_personnel'] }}w / {{ p['n_equipment'] }}e
+        </div>
+      </a>
+      {% else %}
+      <div class="empty">No photos stored for this day.</div>
+      {% endfor %}
+    </div>
+
+    {% if stats['class_breakdown'] %}
+    <hr class="sep">
+    <table>
+      <thead><tr><th>Detected class</th><th>Category</th><th class="num">Count</th></tr></thead>
+      <tbody>
+      {% for row in stats['class_breakdown'] %}
+        <tr>
+          <td>{{ row['class_name'] }}</td>
+          <td><span class="badge {{ row['category'] }}">{{ row['category'] }}</span></td>
+          <td class="num">{{ row['n'] }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Alerts and their evidence</h2>
+      <p class="sub">Photo thumbnail plus the detection that triggered each one.</p>
+      <ul class="list">
+        {% for a in stats['alerts'] %}
+        <li>
+          <div style="display:flex;gap:11px;align-items:flex-start">
+            {% if a['thumb_filename'] %}
+            <a href="{{ url_for('photo_detail', photo_id=a['photo_id']) }}" style="flex:none">
+              <img src="{{ url_for('thumb_file', filename=a['thumb_filename']) }}" alt=""
+                   style="width:70px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">
+            </a>
+            {% endif %}
+            <div style="flex:1">
+              <div class="title">{{ a['title'] }}</div>
+              <div class="meta">{{ a['message'] }}</div>
+              <div class="meta" style="margin-top:4px">
+                <span class="badge {{ a['severity'] }}">{{ a['severity'] }}</span>
+                <span class="muted small">{{ a['created_at']|dtfmt('%H:%M') }}</span>
+              </div>
+            </div>
+          </div>
+        </li>
+        {% else %}
+        <li><div class="empty">No alerts raised on this day.</div></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% if stats['voice_notes'] %}
+    <div class="card" style="margin-top:16px">
+      <h2>Voice notes from site</h2>
+      <p class="sub">Transcript and the fields parsed from it, kept together.</p>
+      <ul class="list">
+        {% for v in stats['voice_notes'] %}
+        <li>
+          <div class="title">{{ v['work_item_name'] or 'Work item not set' }}
+            <span class="muted small">{{ v['created_at']|dtfmt('%H:%M') }}</span></div>
+          <div class="arabic" style="font-size:14px;margin:6px 0 8px">{{ v['transcript'] }}</div>
+          <div class="kv">
+            <div><div class="k">Progress</div><div class="v">{{ v['progress_pct']|round(0)|int ~ '%' if v['progress_pct'] is not none else '-' }}</div></div>
+            <div><div class="k">Crew</div><div class="v">{{ v['crew'] if v['crew'] is not none else '-' }}</div></div>
+            <div><div class="k">Equipment</div><div class="v">{{ v['equipment'] if v['equipment'] is not none else '-' }}</div></div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-top:16px">
+      <h2>Project position</h2>
+      <div class="kv">
+        <div><div class="k">Actual</div><div class="v">{{ stats['progress']['actual'] }}%</div></div>
+        <div><div class="k">Planned</div><div class="v">{{ stats['progress']['planned'] }}%</div></div>
+        <div><div class="k">Variance</div><div class="v">{{ stats['progress']['variance']|signed }}</div></div>
+      </div>
+      {% if stats['top_risk'] %}
+      <hr class="sep">
+      <div class="small">
+        <strong>Highest delay risk:</strong> {{ stats['top_risk']['name'] }}
+        <span class="badge {{ stats['top_risk']['level'] }}">{{ stats['top_risk']['level'] }}</span>
+        <span class="muted">{{ (stats['top_risk']['probability'] * 100)|round(0)|int }}%</span>
+        <ul class="factors">
+          {% for f in stats['top_risk']['factors'] %}
+          <li><span class="dot"></span><span>{{ f['text'] }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Recent reports</h2>
+  <div class="btn-row">
+    {% for h in history %}
+    <a class="btn ghost small" href="{{ url_for('reports', date=h['report_date']) }}">{{ h['report_date']|datefmt('%d %b') }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}

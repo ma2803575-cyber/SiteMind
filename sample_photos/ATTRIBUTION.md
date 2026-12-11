@@ -1,0 +1,17 @@
+# Sample photo attribution
+
+Demo photos from Wikimedia Commons. Licences as listed; each file keeps its original title.
+
+- `01_road_crew_paving_mp33.jpg` - File:Going-to-the-Sun Road, construction crew paving around milepost 33.jpg - Public domain - U.S. Dept. of Transportation, Federal Highway Administration, Office of Federal Lands Highway - https://commons.wikimedia.org/wiki/File:Going-to-the-Sun_Road,_construction_crew_paving_around_milepost_33.jpg
+- `02_road_crew_knife_river.jpg` - File:A1, Going-to-the-Sun Road, construction crew, Knife River, paving below East Tunnel, 2011.jpg - Public domain - U.S. Dept. of Transportation, Federal Highway Administration, Office of Federal Lands Highway - https://commons.wikimedia.org/wiki/File:A1,_Going-to-the-Sun_Road,_construction_crew,_Knife_River,_paving_below_East_Tunnel,_2011.jpg
+- `03_subgrade_crew_tea_estate.jpg` - File:Road construction in tea plantation JEG9545.jpg - CC BY-SA 4.0 - PJeganathan - https://commons.wikimedia.org/wiki/File:Road_construction_in_tea_plantation_JEG9545.jpg
+- `04_subgrade_crew_tea_estate_2.jpg` - File:Road construction in tea plantation JEG9547.jpg - CC BY-SA 4.0 - PJeganathan - https://commons.wikimedia.org/wiki/File:Road_construction_in_tea_plantation_JEG9547.jpg
+- `05_crew_and_machine.jpg` - File:Road construction in tea plantation JEG9546.jpg - CC BY-SA 4.0 - PJeganathan - https://commons.wikimedia.org/wiki/File:Road_construction_in_tea_plantation_JEG9546.jpg
+- `06_crew_survey.jpg` - File:Road construction in tea plantation JEG9551.jpg - CC BY-SA 4.0 - PJeganathan - https://commons.wikimedia.org/wiki/File:Road_construction_in_tea_plantation_JEG9551.jpg
+- `08_workers_seychelles.jpg` - File:Construction site workers Seychelles.jpg - CC BY 4.0 - Seychelles Nation - https://commons.wikimedia.org/wiki/File:Construction_site_workers_Seychelles.jpg
+- `09_third_street_site.jpg` - File:HK SYP 西環 Sai Ying Pun 第三街 Third Street construction site January 2021 SS2 02.jpg - CC BY-SA 4.0 - Jhi Gramapz - https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E7%AC%AC%E4%B8%89%E8%A1%97_Third_Street_construction_site_January_2021_SS2_02.jpg
+- `10_site_and_crane.jpg` - File:Building construction crane Moira Close Broadwater Farm Haringey 2025 72.jpg - CC BY-SA 4.0 - Acabashi - https://commons.wikimedia.org/wiki/File:Building_construction_crane_Moira_Close_Broadwater_Farm_Haringey_2025_72.jpg
+- `11_crew_and_crane.jpg` - File:Construction workers and a crane in Andhra Pradesh.png - CC BY 3.0 - Narendra Modi - https://commons.wikimedia.org/wiki/File:Construction_workers_and_a_crane_in_Andhra_Pradesh.png
+- `12_excavator_and_truck.jpg` - File:Construction site excavator and truck.jpg - CC BY-SA 4.0 - Neb - https://commons.wikimedia.org/wiki/File:Construction_site_excavator_and_truck.jpg
+- `13_paving_crew.jpg` - File:Tusayan Greenway Paving Aug 10 - Sept 10, 2016 0544 (28386298244).jpg - CC BY 2.0 - Grand Canyon National Park - https://commons.wikimedia.org/wiki/File:Tusayan_Greenway_Paving_Aug_10_-_Sept_10,_2016_0544_(28386298244).jpg
+- `14_earthworks_crew.jpg` - File:Tusayan Greenway Paving Aug 10 - Sept 10, 2016 0558 (28389055513).jpg - CC BY 2.0 - <a rel="nofollow" class="external text" href="https://www.flickr.com/people/50693818@N08">Grand Canyon National Park</a> - https://commons.wikimedia.org/wiki/File:Tusayan_Greenway_Paving_Aug_10_-_Sept_10,_2016_0558_(28389055513).jpg

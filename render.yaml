@@ -1,0 +1,22 @@
+# Render Blueprint for SiteMind AI.
+# Push this repo, then on Render: New + > Blueprint > pick the repo > Apply.
+services:
+  - type: web
+    name: sitemind
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SITEMIND_SECRET
+        generateValue: true
+      - key: SITEMIND_VOICE
+        value: "off"
+      - key: PYTHONUNBUFFERED
+        value: "1"

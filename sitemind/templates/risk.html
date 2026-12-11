@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Delay risk &middot; SiteMind AI{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Delay risk by work item</h1>
+    <p>Gradient boosting over schedule variance, crew presence, equipment activity, evidence gaps and open alerts. Each score lists the factors that moved it.</p>
+  </div>
+  <form method="post" action="{{ url_for('recompute_risk') }}">
+    <button class="btn accent" type="submit">Re-score from latest evidence</button>
+  </form>
+</div>
+
+<div class="grid cols-2">
+{% for r in risks %}
+  <div class="card risk-card {{ r['level'] }}">
+    <div class="risk-head">
+      <div>
+        <h2 style="margin-bottom:2px">{{ r['item']['name'] }}</h2>
+        <p class="sub" style="margin:0">
+          actual {{ r['item']['actual_pct']|round(0)|int }}% &middot; planned {{ r['planned_pct']|round(0)|int }}%
+          &middot; {{ r['variance']|signed }} pts
+        </p>
+      </div>
+      <div style="text-align:right">
+        <span class="badge {{ r['level'] }}">{{ r['level'] }} risk</span>
+        <div class="risk-prob">{{ (r['probability'] * 100)|round(0)|int }}<small>%</small></div>
+      </div>
+    </div>
+    <div class="meter {{ r['level'] }}"><span style="width:{{ (r['probability'] * 100)|round(0)|int }}%"></span></div>
+
+    <ul class="factors">
+      {% for f in r['factors'] %}
+      <li class="{{ 'down' if f['delta'] < 0 }}">
+        <span class="dot"></span>
+        <span>{{ f['text'] }}</span>
+      </li>
+      {% else %}
+      <li><span class="muted">Nothing unusual in this item's evidence.</span></li>
+      {% endfor %}
+    </ul>
+
+    <details style="margin-top:10px">
+      <summary class="small" style="cursor:pointer;color:#1d4ed8">Model inputs for this item</summary>
+      <table style="margin-top:8px">
+        <thead><tr><th>Feature</th><th class="num">Value</th><th class="num">Training baseline</th></tr></thead>
+        <tbody>
+        {% for k, v in r['features'].items() %}
+          <tr>
+            <td class="mono">{{ k }}</td>
+            <td class="num">{{ v }}</td>
+            <td class="num muted">{{ r['factors']|selectattr('feature','equalto',k)|map(attribute='baseline')|first or '-' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </div>
+{% endfor %}
+</div>
+
+{% if unscored %}
+<div class="card" style="margin-top:16px">
+  <h2>Not scored</h2>
+  <p class="sub">Only items that are under way get a delay score. A finished item cannot be late, and an item that has not started has no evidence to judge yet.</p>
+  <table>
+    <thead><tr><th>Work item</th><th>Status</th><th class="num">Actual</th><th class="num">Planned</th><th>Starts</th></tr></thead>
+    <tbody>
+    {% for r in unscored %}
+      <tr>
+        <td>{{ r['item']['name'] }}</td>
+        <td><span class="badge neutral">{{ 'complete' if r['status'] == 'complete' else 'not started' }}</span></td>
+        <td class="num">{{ r['item']['actual_pct']|round(0)|int }}%</td>
+        <td class="num">{{ r['planned_pct']|round(0)|int }}%</td>
+        <td class="small muted">{{ r['item']['planned_start']|datefmt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card" style="margin-top:16px">
+  <h2>How to read this</h2>
+  <div class="small muted" style="line-height:1.8">
+    <p style="margin:0 0 8px">
+      The model is a real <span class="mono">HistGradientBoostingClassifier</span> trained on simulated project history,
+      with a fixed seed so the numbers reproduce exactly. Held-out performance:
+      AUC <strong>{{ metrics['auc'] }}</strong>, accuracy <strong>{{ metrics['accuracy'] }}</strong>
+      on {{ metrics['test_rows'] }} unseen rows ({{ metrics['train_rows'] }} for training).
+      Model version <span class="mono">{{ model_version }}</span>, trained {{ trained_at|replace('T',' ')|truncate(16, True, '') }}.
+    </p>
+    <p style="margin:0">
+      "Factors" are one-at-a-time ablations: the score is recomputed with that one input set back to the training
+      baseline, and the shift in log-odds is shown. It is not SHAP, and it is not a causal claim - it says which
+      inputs the model leaned on, which is what a site engineer needs to check first.
+    </p>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,6 @@
+# Runtime data: created and seeded on first boot, never committed
+instance/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

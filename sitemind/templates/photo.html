@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Photo #{{ photo['id'] }} &middot; SiteMind AI{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>{{ photo['work_item_name'] or 'Unassigned photo' }}</h1>
+    <p>
+      {{ photo['captured_at']|dtfmt('%A %d %B %Y, %H:%M') }}
+      &middot; {{ photo['location_label'] or 'no location label' }}
+      {% if photo['gps_lat'] %}&middot; {{ '%.5f'|format(photo['gps_lat']) }}, {{ '%.5f'|format(photo['gps_lon']) }}{% endif %}
+    </p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('photo_list') }}">&larr; Back to evidence</a>
+</div>
+
+<div class="grid cols-2">
+  <div class="card" style="padding:12px">
+    <div class="overlay">
+      <img src="{{ url_for('uploaded_file', filename=photo['filename']) }}" alt="">
+      {% for b in boxes %}
+      <div class="box {{ b['category'] }}"
+           style="left:{{ b['left'] }}%;top:{{ b['top'] }}%;width:{{ b['width'] }}%;height:{{ b['height'] }}%">
+        {% if b['show_tag'] %}<span class="tag">{{ b['label'] }} {{ (b['confidence'] * 100)|round(0)|int }}%</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="small muted" style="margin-top:10px">
+      {{ photo['width'] }}x{{ photo['height'] }} &middot; stored as <span class="mono">{{ photo['filename'] }}</span>
+      &middot; model <span class="mono">{{ photo['model_version'] }}</span>
+      &middot; uploaded {{ photo['uploaded_at']|dtfmt }}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Detections in this photo</h2>
+      <p class="sub">{{ boxes|length }} object(s) stored. Each row is one SQL record with its box coordinates.</p>
+      <div class="kv">
+        <div><div class="k">Workers</div><div class="v">{{ counts.get('personnel', 0) }}</div></div>
+        <div><div class="k">Equipment</div><div class="v">{{ counts.get('equipment', 0) }}</div></div>
+        <div><div class="k">Vehicles</div><div class="v">{{ counts.get('vehicle', 0) }}</div></div>
+        <div><div class="k">PPE seen</div><div class="v">{{ counts.get('safety_gear', 0) }}</div></div>
+        <div><div class="k">PPE gaps</div><div class="v">{{ counts.get('safety_risk', 0) }}</div></div>
+      </div>
+      {% if boxes %}
+      <table style="margin-top:12px">
+        <thead><tr><th>Class</th><th>Category</th><th class="num">Confidence</th><th class="num">Box x, y</th></tr></thead>
+        <tbody>
+        {% for b in boxes %}
+          <tr>
+            <td>{{ b['label'] }}</td>
+            <td><span class="badge {{ b['category'] }}">{{ b['category'] }}</span></td>
+            <td class="num">{{ (b['confidence'] * 100)|round(0)|int }}%</td>
+            <td class="num mono">{{ b['left']|round(0)|int }}%,{{ b['top']|round(0)|int }}%</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty">Nothing detected in this photo.</div>
+      {% endif %}
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Alerts raised from this photo</h2>
+      <p class="sub">Evidence stays attached to the alert.</p>
+      <ul class="list">
+        {% for a in alerts %}
+        <li>
+          <div class="title">{{ a['title'] }}</div>
+          <div class="meta">{{ a['message'] }}</div>
+          <div class="meta" style="margin-top:4px">
+            <span class="badge {{ a['severity'] }}">{{ a['severity'] }}</span>
+            <span class="muted small">{{ a['created_at']|dtfmt }}</span>
+            {% if a['acknowledged'] %}<span class="badge neutral">acknowledged</span>{% endif %}
+          </div>
+        </li>
+        {% else %}
+        <li><div class="empty">No alerts came from this photo.</div></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% if photo['note'] %}
+    <div class="card" style="margin-top:16px">
+      <h2>Site note</h2>
+      <p style="margin:0">{{ photo['note'] }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

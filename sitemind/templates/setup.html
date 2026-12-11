@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Starting up &middot; SiteMind AI{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Getting the demo ready</h1>
+    <p>The server just started with an empty disk, so it is building the demo project: running the two
+       detection models over the sample site photos. That takes up to a minute on a free server.</p>
+  </div>
+</div>
+
+{% if seed.error %}
+<div class="flash error">
+  <strong>The demo data could not be created.</strong>
+  <p style="margin:8px 0 0">{{ seed.error }}</p>
+</div>
+{% else %}
+<div class="card">
+  <h2>Seeding in progress</h2>
+  <p class="sub">This page reloads itself. Photos, detections, progress and risk appear as soon as it finishes.</p>
+  <div class="small muted">If nothing changes after two minutes, reload the page.</div>
+</div>
+<script>setTimeout(function () { window.location.reload(); }, 5000);</script>
+{% endif %}
+
+{% endblock %}
